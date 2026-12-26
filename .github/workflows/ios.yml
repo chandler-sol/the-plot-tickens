@@ -119,7 +119,25 @@ jobs:
           brew install xcodegen
           xcodegen generate
           KEY_PATH="$RUNNER_TEMP/AuthKey.p8"
-          printf '%s\n' "$ASC_KEY_P8" > "$KEY_PATH"
+          # Rebuild a clean PEM file from whatever was pasted into the secret: tolerates lost line
+          # breaks, Windows line endings, stray spaces, "smart" dashes and a base64-encoded file.
+          python3 - "$KEY_PATH" <<'PY'
+          import base64, os, re, sys
+          raw = os.environ["ASC_KEY_P8"].strip()
+          if "PRIVATE KEY" not in raw:
+              try:
+                  raw = base64.b64decode(raw).decode()
+              except Exception:
+                  pass
+          raw = raw.replace("\u2014", "-----").replace("\u2013", "--")
+          body = re.sub(r"-+\s*(BEGIN|END)\s+PRIVATE\s+KEY\s*-+", "", raw, flags=re.I)
+          body = re.sub(r"[^A-Za-z0-9+/=]", "", body)
+          if len(body) < 100:
+              sys.exit("ASC_KEY_P8 does not look like an App Store Connect .p8 key (too short after cleaning).")
+          lines = [body[i:i + 64] for i in range(0, len(body), 64)]
+          open(sys.argv[1], "w").write("-----BEGIN PRIVATE KEY-----\n" + "\n".join(lines) + "\n-----END PRIVATE KEY-----\n")
+          print(f"Key file rebuilt: {len(body)} base64 characters in {len(lines)} lines.")
+          PY
           AUTH="-allowProvisioningUpdates -authenticationKeyPath $KEY_PATH -authenticationKeyID $ASC_KEY_ID -authenticationKeyIssuerID $ASC_ISSUER_ID"
           BUILD_NUMBER=$((GITHUB_RUN_NUMBER + 100))
           xcodebuild archive \
