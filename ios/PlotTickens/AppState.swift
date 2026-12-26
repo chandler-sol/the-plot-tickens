@@ -200,10 +200,13 @@ final class ClockModel: ObservableObject {
     /// Re-read the clock now and re-arm the timer for the next minute boundary.
     func resync(force: Bool = false) {
         timer?.invalidate()
-        let date = Date()
+        var date = Date()
         var m = Clock.minuteOfDay(date)
-        // Launch argument `-PTFixedMinute 905` freezes the quotation at a minute (screenshots and previews).
-        if let fixed = UserDefaults.standard.object(forKey: "PTFixedMinute") as? Int, (0..<1440).contains(fixed) { m = fixed }
+        // Launch argument `-PTFixedMinute 905` freezes the clock at a minute (screenshots and previews).
+        if let raw = UserDefaults.standard.string(forKey: "PTFixedMinute"), let fixed = Int(raw), (0..<1440).contains(fixed) {
+            m = fixed
+            date = Calendar.current.date(bySettingHour: fixed / 60, minute: fixed % 60, second: 0, of: date) ?? date
+        }
         let day = String(Clock.dayNumber(date))
         let zone = "\(TimeZone.current.identifier)|\(TimeZone.current.secondsFromGMT(for: date))"
         now = date

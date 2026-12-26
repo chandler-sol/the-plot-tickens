@@ -145,7 +145,9 @@ final class PreviewRenderingTests: XCTestCase {
     @MainActor
     func testRenderWidgetPreviews() throws {
         let library = QuoteLibrary(bundle: Bundle(for: PreviewRenderingTests.self))
-        let dir = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("previews", isDirectory: true)
+        // CI passes TEST_RUNNER_PREVIEW_DIR (seen here as PREVIEW_DIR) so the PNGs land on the build machine.
+        let dir = ProcessInfo.processInfo.environment["PREVIEW_DIR"].map { URL(fileURLWithPath: $0, isDirectory: true) }
+            ?? URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("previews", isDirectory: true)
         try? FileManager.default.removeItem(at: dir)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let sizes: [(String, CGSize, Int, CGFloat, Bool)] = [
