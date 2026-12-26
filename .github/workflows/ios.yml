@@ -65,8 +65,8 @@ jobs:
             xcrun simctl ui "$UDID" appearance $appearance
             for m in 902 581 1438; do
               xcrun simctl terminate "$UDID" cloud.arsenik.plottickens 2>/dev/null || true
-              xcrun simctl launch "$UDID" cloud.arsenik.plottickens -PTFixedMinute $m
-              sleep 6
+              xcrun simctl launch --terminate-running-process "$UDID" cloud.arsenik.plottickens -PTFixedMinute $m
+              sleep 8
               xcrun simctl io "$UDID" screenshot "../ci-screens/app-$appearance-$m.png"
             done
           done

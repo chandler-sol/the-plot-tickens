@@ -82,6 +82,10 @@ npm run data:legacy    # optional: legacy CSVs, analysed for the report only (cl
 npm run data:build     # validate, dedupe, rank → public/data/ + docs/coverage-report.md
 ```
 
+## Native iPhone app and widgets
+
+`ios/` contains a native SwiftUI version of the clock with Home Screen, Lock Screen and StandBy widgets, built from the same quotation database. GitHub's Mac runners build and test it on every change and deliver it to TestFlight, so no Mac is needed. Setup and details: [docs/IOS-APP.md](docs/IOS-APP.md).
+
 ## Documentation
 
 - [Architecture](docs/ARCHITECTURE.md): timing, data format, selection, storage, PWA
@@ -89,6 +93,7 @@ npm run data:build     # validate, dedupe, rank → public/data/ + docs/coverage
 - [Coverage report](docs/coverage-report.md)
 - [Deployment](docs/DEPLOYMENT.md)
 - [iPhone & iPad](docs/IPHONE.md)
+- [Native iPhone app & widgets](docs/IOS-APP.md)
 - [Future development](docs/FUTURE.md)
 - [Third-party notices](THIRD_PARTY_NOTICES.txt)
 

@@ -85,6 +85,8 @@ describe('idioms and weak context', () => {
     'occasionally getting in a hard body-blow, it was four to one against him',
     'we have their description, it’s ten to one we have them by night',
     'the meeting of canoes, the half of one-ten, laden with goods',
+    'she worked from eight to one o’clock for a shilling',
+    'open between ten to four o’clock',
   ])('rejects: %s', (text) => {
     expect(findTimes(text)).toEqual([]);
   });
