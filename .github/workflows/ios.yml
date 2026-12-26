@@ -16,6 +16,8 @@ jobs:
   test:
     name: Build and test (simulator)
     runs-on: macos-26
+    permissions:
+      contents: write
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
@@ -40,7 +42,44 @@ jobs:
             -destination "id=${{ steps.sim.outputs.udid }}" \
             CODE_SIGNING_ALLOWED=NO > build.log 2>&1 || true
           grep -E "error:|Test Case .* failed|Executed|\*\* (BUILD|TEST)" build.log | head -n 200
+          echo "--- compiler warnings ---"
+          grep -E "\.swift:[0-9]+:[0-9]+: warning:" build.log | sed 's#.*/ios/##' | sort -u | head -n 60 || true
           grep -q "TEST SUCCEEDED" build.log
+      - name: App screenshots
+        if: success()
+        working-directory: ios
+        run: |
+          UDID=${{ steps.sim.outputs.udid }}
+          mkdir -p ../ci-screens
+          PREV=$(grep -o "PREVIEW_DIR=.*" build.log | head -1 | cut -d= -f2)
+          if [ -z "$PREV" ] || [ ! -d "$PREV" ]; then PREV=$(find ~/Library/Developer/CoreSimulator/Devices/$UDID -type d -name previews 2>/dev/null | head -1); fi
+          [ -n "$PREV" ] && cp "$PREV"/*.png ../ci-screens/ || echo "no widget previews found"
+          xcodebuild build -project PlotTickens.xcodeproj -scheme PlotTickens -destination "id=$UDID" \
+            -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGNING_ALLOWED=NO -quiet
+          APP=$(find "$RUNNER_TEMP/dd/Build/Products" -name "PlotTickens.app" -maxdepth 3 | head -1)
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 || true
+          xcrun simctl install "$UDID" "$APP"
+          for appearance in light dark; do
+            xcrun simctl ui "$UDID" appearance $appearance
+            for m in 902 581 1438; do
+              xcrun simctl terminate "$UDID" cloud.arsenik.plottickens 2>/dev/null || true
+              xcrun simctl launch "$UDID" cloud.arsenik.plottickens -PTFixedMinute $m
+              sleep 6
+              xcrun simctl io "$UDID" screenshot "../ci-screens/app-$appearance-$m.png"
+            done
+          done
+          ls -la ../ci-screens
+      - name: Publish screenshots to the ci/ios-screenshots branch
+        if: success() && github.event_name != 'pull_request'
+        run: |
+          cd ci-screens
+          git init -q -b ci/ios-screenshots
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A && git commit -q -m "iOS screenshots for ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" ci/ios-screenshots
       - name: Upload build log
         if: always()
         uses: actions/upload-artifact@v4

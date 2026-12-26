@@ -139,3 +139,44 @@ final class CoreTests: XCTestCase {
         XCTAssertNotNil(UIFont(name: "EBGaramond-Bold", size: 12))
     }
 }
+
+/// Renders widget-sized previews to PNG files so CI can publish them for visual review.
+final class PreviewRenderingTests: XCTestCase {
+    @MainActor
+    func testRenderWidgetPreviews() throws {
+        let library = QuoteLibrary(bundle: Bundle(for: PreviewRenderingTests.self))
+        let dir = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("previews", isDirectory: true)
+        try? FileManager.default.removeItem(at: dir)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let sizes: [(String, CGSize, Int, CGFloat, Bool)] = [
+            ("small", CGSize(width: 170, height: 170), 130, 22, false),
+            ("medium", CGSize(width: 364, height: 170), 230, 30, true),
+            ("large", CGSize(width: 364, height: 382), 480, 30, true),
+        ]
+        let themes: [ThemeID] = [.paper, .midnight]
+        for minute in [15 * 60 + 2, 9 * 60 + 41, 23 * 60 + 58] {
+            let candidates = Selection.filter(library.quotes(forMinute: minute), prefs: ReadingPreferences(), minute: minute)
+            for (name, size, maxLen, maxSize, attribution) in sizes {
+                guard let q = Selection.widgetPick(candidates, minute: minute, day: 1, maxLength: maxLen) else { continue }
+                for theme in themes {
+                    let palette = theme.palette(dark: false)
+                    var t = QuoteTypography(); t.showAttribution = attribution
+                    let view = VStack(spacing: 6) {
+                        Text(Clock.format(minute: minute, hour12: true))
+                            .font(FontChoice.ebGaramond.font(.regular, size: 12)).foregroundColor(palette.muted)
+                        FittedQuoteView(quote: q, typography: t, palette: palette, maxSize: maxSize, minSize: 8)
+                    }
+                    .padding(16)
+                    .frame(width: size.width, height: size.height)
+                    .background(palette.bg)
+                    .clipShape(RoundedRectangle(cornerRadius: 22))
+                    let r = ImageRenderer(content: view)
+                    r.scale = 3
+                    let png = try XCTUnwrap(r.uiImage?.pngData())
+                    try png.write(to: dir.appendingPathComponent("widget-\(name)-\(theme.rawValue)-\(minute).png"))
+                }
+            }
+        }
+        print("PREVIEW_DIR=\(dir.path)")
+    }
+}
