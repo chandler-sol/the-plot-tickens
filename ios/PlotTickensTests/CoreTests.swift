@@ -1,5 +1,5 @@
 import XCTest
-import WidgetKit
+import SwiftUI
 
 final class CoreTests: XCTestCase {
     private lazy var library = QuoteLibrary(bundle: Bundle(for: CoreTests.self))
