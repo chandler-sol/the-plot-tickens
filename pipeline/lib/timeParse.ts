@@ -115,6 +115,8 @@ interface Raw {
   needsTerminal?: boolean;
   /** reject when preceded by "from"/"between" ("from four to six dollars") */
   rangeSensitive?: boolean;
+  /** "from eight to one o'clock" is a span of hours, not 12:52 */
+  fromRange?: boolean;
   strongContext?: boolean;
   /** only valid with an explicit meridiem suffix ("ten to one in the morning") */
   needsSuffix?: boolean;
@@ -187,6 +189,7 @@ const PATTERNS: Pattern[] = [
         needsContext: bareNumber && !g.oc,
         needsTerminal: bareNumber && !g.oc,
         rangeSensitive: bareNumber && !g.oc,
+        fromRange: bareNumber,
         needsSuffix: oddsRisk,
       };
     },
@@ -327,6 +330,7 @@ export function findTimes(text: string): TimeMatch[] {
       end += suf[0].length;
     }
     if (r.needsSuffix && !hasSuffix) continue;
+    if (r.fromRange && /\b(?:from|between)\s+$/i.test(before)) continue;
     if (r.rangeSensitive && /\b(?:from|between|or|and|than|of|odds|bet|lay|wager|by)\s+$/i.test(before)) continue;
     if (r.needsTerminal && !hasSuffix && !TERMINAL_AFTER.test(after)) continue;
     if (r.needsContext && !hasSuffix && !(r.strongContext ? STRONG_CONTEXT_BEFORE : CONTEXT_BEFORE).test(before)) {
