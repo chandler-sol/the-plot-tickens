@@ -5,3 +5,7 @@ dist
 .DS_Store
 .vite
 node_modules/.tmp
+ios/PlotTickens.xcodeproj
+ios/build.log
+ios/PlotTickens/Info.plist
+ios/PlotTickensWidget/Info.plist
